@@ -2,7 +2,9 @@ import { useMemo, useState } from 'react';
 import { Calendar, Clock } from 'lucide-react';
 import { ROOM_CATALOG, CURRENT_TIME_MIN, formatTime, type CheckResult, type Room } from '@/lib/roomData';
 import { checkSlotInput } from '@/lib/slotInput';
+import { buildExplanationInput } from '@/lib/explainTypes';
 import type { FilterCriteria } from '@/lib/filteringLogic';
+import ExplanationCard from '@/components/ExplanationCard';
 import RoomSelector from '@/components/RoomSelector';
 import TimeSlotForm from '@/components/TimeSlotForm';
 import ResultCard from '@/components/ResultCard';
@@ -75,7 +77,14 @@ export default function App() {
           </form>
         </section>
 
-        {result && <ResultCard result={result} />}
+        {result && (
+          <>
+            <ResultCard result={result} />
+            <ExplanationCard
+              input={buildExplanationInput(room.name, startStr, endStr, result)}
+            />
+          </>
+        )}
 
         <div className="mt-6">
           <FilterPanel rooms={ROOM_CATALOG} criteria={filterCriteria} onCriteriaChange={setFilters} />
