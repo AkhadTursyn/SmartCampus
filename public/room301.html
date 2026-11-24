@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Room 301 — Availability Checker</title>
+<style>
+  :root {
+    --green-bg: #ecfdf5; --green-ring: #a7f3d0; --green-text: #047857;
+    --red-bg: #fef2f2; --red-ring: #fecaca; --red-text: #b91c1c;
+    --blue: #0369a1; --blue-bg: #f0f9ff; --blue-ring: #bae6fd;
+    --slate-900: #0f172a; --slate-700: #334155; --slate-500: #64748b;
+    --slate-200: #e2e8f0; --slate-100: #f1f5f9; --slate-50: #f8fafc;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: linear-gradient(to bottom, var(--slate-50), var(--slate-100));
+    color: var(--slate-800); min-height: 100vh; line-height: 1.5;
+  }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 1.5rem; color: var(--slate-900); margin: 4px 0 4px; }
+  .sub { font-size: .875rem; color: var(--slate-500); margin-bottom: 20px; }
+  .card {
+    background: #fff; border: 1px solid var(--slate-200);
+    border-radius: 14px; padding: 18px; margin-bottom: 16px;
+  }
+  .card h2 { font-size: 1rem; margin-bottom: 12px; color: var(--slate-900); }
+  label { display: block; font-size: .8125rem; font-weight: 600; color: var(--slate-700); margin: 10px 0 4px; }
+  input[type="time"], input[type="date"] {
+    width: 100%; padding: 9px 10px; border: 1px solid var(--slate-200);
+    border-radius: 8px; font-size: 1rem; background: #fff;
+  }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .row > div { flex: 1 1 140px; }
+  .check { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: .875rem; color: var(--slate-700); }
+  .check input { width: 16px; height: 16px; }
+  button {
+    cursor: pointer; border: none; border-radius: 8px; font-size: .875rem;
+    font-weight: 600; padding: 10px 16px; transition: filter .15s ease;
+  }
+  button:hover { filter: brightness(0.95); }
+  .btn-primary { background: var(--blue); color: #fff; margin-top: 14px; width: 100%; }
+  .btn-secondary { background: var(--slate-200); color: var(--slate-700); width: 100%; margin-top: 8px; }
+  .verdict { border-radius: 14px; padding: 16px; border: 1px solid; margin-bottom: 12px; }
+  .verdict.available { background: var(--green-bg); border-color: var(--green-ring); color: var(--green-text); }
+  .verdict.unavailable { background: var(--red-bg); border-color: var(--red-ring); color: var(--red-text); }
+  .verdict .title { font-size: 1.125rem; font-weight: 700; }
+  .verdict .code {
+    display: inline-block; font-family: ui-monospace, monospace; font-size: .75rem;
+    background: rgba(255,255,255,.7); border: 1px solid currentColor;
+    border-radius: 999px; padding: 2px 10px; margin: 8px 0 4px;
+  }
+  .verdict ul { margin: 8px 0 0 18px; font-size: .875rem; }
+  .hidden { display: none; }
+  .errors { background: var(--red-bg); border: 1px solid var(--red-ring); color: var(--red-text); border-radius: 10px; padding: 10px 12px; font-size: .875rem; margin-top: 12px; }
+  .errors li { margin-left: 16px; }
+  .test-line {
+    display: flex; justify-content: space-between; gap: 8px; font-size: .8125rem;
+    padding: 7px 4px; border-bottom: 1px solid var(--slate-100); color: var(--slate-700);
+  }
+  .test-line:last-child { border-bottom: none; }
+  .pass { color: var(--green-text); font-weight: 700; }
+  .fail { color: var(--red-text); font-weight: 700; }
+  .note { font-size: .75rem; color: var(--slate-500); margin-top: 10px; }
+  .hint { font-size: .75rem; color: var(--slate-500); margin-top: 4px; }
+  a.back { font-size: .8125rem; color: var(--blue); }
+  @media (max-width: 420px) {
+    .wrap { padding: 16px 10px 32px; }
+    .card { padding: 14px; }
+    h1 { font-size: 1.25rem; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div><a class="back" href="/">← Back to full checker</a></div>
+  <h1>Room 301 — Availability Checker</h1>
+  <p class="sub">Fictional sample data. Checks a requested slot against Room 301's fixed booking list without modifying it.</p>
+
+  <section class="card">
+    <h2>Request a slot</h2>
+    <div class="row">
+      <div>
+        <label for="date">Date</label>
+        <input type="date" id="date" />
+        <p class="hint">Tests use the fixed reference day 2026-11-24.</p>
+      </div>
+      <div>
+        <label for="now">Current time (reference)</label>
+        <input type="time" id="now" value="13:00" />
+        <p class="hint">Fixed at 13:00 so results are reproducible.</p>
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label for="start">Start time</label>
+        <input type="time" id="start" value="14:30" step="60" />
+      </div>
+      <div>
+        <label for="end">End time</label>
+        <input type="time" id="end" value="15:30" step="60" />
+      </div>
+    </div>
+    <div class="check">
+      <input type="checkbox" id="blocked" />
+      <label for="blocked" style="margin:0">Room Blocked</label>
+    </div>
+    <button class="btn-primary" id="check">Check availability</button>
+    <div id="errors" class="errors hidden" role="alert"></div>
+  </section>
+
+  <section class="card hidden" id="resultCard" aria-live="polite">
+    <div id="verdict" class="verdict"></div>
+    <p class="note">The booking list below is fixed fixture data. No check ever writes to it.</p>
+  </section>
+
+  <section class="card">
+    <h2>Room 301 — existing bookings (read-only)</h2>
+    <ul id="bookingList"></ul>
+  </section>
+
+  <section class="card">
+    <h2>Acceptance tests</h2>
+    <button class="btn-primary" style="margin-top:0" id="runTests">Run 8 Acceptance Tests</button>
+    <div id="testOutput" class="hidden" style="margin-top:12px"></div>
+    <p class="note">T1–T8 run against the pure logic functions with fixed inputs, independent of the form above. Results shown here are produced by real executions each time you click.</p>
+  </section>
+</div>
+
+<script>
+  'use strict';
+
+  // ---------- Deterministic business logic (no DOM access) ----------
+
+  const REFERENCE_DAY = '2026-11-24';
+  const REFERENCE_NOW = '13:00';
+  const MAX_DURATION_MIN = 120;
+  const MINUTES_IN_DAY = 1440;
+
+  // Fixed fictional fixtures. Treated as immutable by every rule function.
+  const EXISTING_BOOKINGS = Object.freeze([
+    Object.freeze({ id: 'b1', label: 'Booking 1', date: REFERENCE_DAY, start: '14:00', end: '15:00' }),
+    Object.freeze({ id: 'b2', label: 'Booking 2', date: REFERENCE_DAY, start: '16:30', end: '18:00' }),
+  ]);
+
+  function timeToMinutes(t) {
+    const m = /^(\d{2}):(\d{2})$/.exec(String(t || '').trim());
+    if (!m) return null;
+    const h = Number(m[1]);
+    const min = Number(m[2]);
+    if (h > 23 || min > 59) return null;
+    return h * 60 + min;
+  }
+
+  function minutesToTime(min) {
+    return String(Math.floor(min / 60)).padStart(2, '0') + ':' + String(min % 60).padStart(2, '0');
+  }
+
+  // Pure validator. Returns { errors: string[], values } — never touches the DOM.
+  function validateSlotInput(raw) {
+    const errors = [];
+    const startMin = timeToMinutes(raw.start);
+    const endMin = timeToMinutes(raw.end);
+    const nowMin = timeToMinutes(raw.now);
+
+    if (!raw.date) errors.push('Please choose a date.');
+    if (startMin === null) errors.push('Start time must be a valid HH:MM time.');
+    if (endMin === null) errors.push('End time must be a valid HH:MM time.');
+    if (nowMin === null) errors.push('Current time must be a valid HH:MM time.');
+    if (errors.length) return { errors, values: null };
+
+    const values = { startMin, endMin, nowMin, date: raw.date };
+    if (raw.date !== REFERENCE_DAY) {
+      errors.push('This demo only holds bookings for ' + REFERENCE_DAY + '. Use that date so the fixed booking list applies.');
+    }
+    if (startMin >= endMin) {
+      errors.push('End time must be after start time (duration must be greater than 0 minutes).');
+    }
+    return { errors, values };
+  }
+
+  /**
+   * Pure availability decision. Applies AC1, AC2, AC3, AC4 in order and
+   * NEVER mutates bookings. Returns { isAvailable, reasonCode, reasons }.
+   */
+  function checkAvailability(request) {
+    const { startMin, endMin, nowMin, date, blocked, bookings } = request;
+    const reasons = [];
+
+    // AC1 — start must be in the future.
+    if (date === REFERENCE_DAY && startMin <= nowMin) {
+      reasons.push({ code: 'PAST_START', message: 'Start time must be after the current time (' + minutesToTime(nowMin) + ').' });
+    }
+    // AC2 — duration must be > 0 and <= 120 minutes.
+    const duration = endMin - startMin;
+    if (duration <= 0) {
+      reasons.push({ code: 'INVALID_DURATION', message: 'Duration must be greater than 0 minutes.' });
+    } else if (duration > MAX_DURATION_MIN) {
+      reasons.push({ code: 'EXCESS_DURATION', message: 'Duration cannot exceed ' + MAX_DURATION_MIN + ' minutes (requested ' + duration + ').' });
+    }
+    // AC4 — blocked flag.
+    if (blocked) {
+      reasons.push({ code: 'ROOM_BLOCKED', message: 'Room 301 is blocked and cannot be booked.' });
+    }
+    // AC3 — overlap with an existing booking (touching endpoints allowed).
+    if (duration > 0 && date === REFERENCE_DAY) {
+      for (const b of bookings) {
+        const bs = timeToMinutes(b.start);
+        const be = timeToMinutes(b.end);
+        if (startMin < be && endMin > bs) {
+          reasons.push({ code: 'OVERLAP', message: 'Overlaps with existing booking "' + b.label + '" (' + b.start + '–' + b.end + ').' });
+        }
+      }
+    }
+
+    return { isAvailable: reasons.length === 0, reasonCode: reasons.length === 0 ? 'AVAILABLE' : reasons[0].code, reasons };
+  }
+
+  // ---------- Test runner (pure, DOM-free; returns results array) ----------
+
+  function runAcceptanceTests() {
+    const results = [];
+    const check = (start, end, opts) => checkAvailability({
+      startMin: timeToMinutes(start),
+      endMin: timeToMinutes(end),
+      nowMin: timeToMinutes(REFERENCE_NOW),
+      date: REFERENCE_DAY,
+      blocked: !!(opts && opts.blocked),
+      bookings: EXISTING_BOOKINGS,
+    });
+
+    const r1 = check('13:30', '14:00');
+    results.push({ id: 'T1', name: 'Valid free interval (13:30–14:00)', pass: r1.isAvailable && r1.reasonCode === 'AVAILABLE', detail: 'expected Available, got ' + r1.reasonCode });
+
+    const r2 = check('14:30', '15:30');
+    results.push({ id: 'T2', name: 'Overlap with Booking 1', pass: !r2.isAvailable && r2.reasonCode === 'OVERLAP', detail: 'expected OVERLAP, got ' + r2.reasonCode });
+
+    const r3 = check('19:00', '19:30', { blocked: true });
+    results.push({ id: 'T3', name: 'Blocked room', pass: !r3.isAvailable && r3.reasonCode === 'ROOM_BLOCKED', detail: 'expected ROOM_BLOCKED, got ' + r3.reasonCode });
+
+    const r4 = check('19:00', '19:00');
+    results.push({ id: 'T4', name: 'Duration = 0', pass: !r4.isAvailable && (r4.reasonCode === 'INVALID_DURATION' || r4.reasonCode === 'PAST_START'), detail: 'expected a duration failure, got ' + r4.reasonCode });
+
+    const r5 = check('19:00', '21:01');
+    results.push({ id: 'T5', name: 'Duration = 121 minutes', pass: !r5.isAvailable && r5.reasonCode === 'EXCESS_DURATION', detail: 'expected EXCESS_DURATION, got ' + r5.reasonCode });
+
+    const r6 = check('12:30', '13:30');
+    results.push({ id: 'T6', name: 'Past start time', pass: !r6.isAvailable && r6.reasonCode === 'PAST_START', detail: 'expected PAST_START, got ' + r6.reasonCode });
+
+    const r7 = check('15:00', '16:30');
+    results.push({ id: 'T7', name: 'Adjacent non-overlapping interval', pass: r7.isAvailable, detail: 'expected Available (touching endpoints allowed), got ' + r7.reasonCode });
+
+    const snapshot = JSON.stringify(EXISTING_BOOKINGS);
+    check('14:30', '15:30');
+    check('19:00', '21:01');
+    const r8pass = JSON.stringify(EXISTING_BOOKINGS) === snapshot;
+    results.push({ id: 'T8', name: 'Booking array unchanged after checks', pass: r8pass, detail: r8pass ? 'snapshot identical before and after' : 'booking array was mutated' });
+
+    return results;
+  }
+
+  // ---------- UI presentation (all DOM access lives here) ----------
+
+  function renderBookings() {
+    const ul = document.getElementById('bookingList');
+    ul.textContent = '';
+    for (const b of EXISTING_BOOKINGS) {
+      const li = document.createElement('li');
+      li.textContent = b.label + ': ' + b.date + ' ' + b.start + '–' + b.end;
+      ul.appendChild(li);
+    }
+  }
+
+  function showErrors(errors) {
+    const box = document.getElementById('errors');
+    if (!errors.length) { box.classList.add('hidden'); box.textContent = ''; return; }
+    box.textContent = '';
+    const title = document.createElement('strong');
+    title.textContent = 'Please fix the following:';
+    box.appendChild(title);
+    const ul = document.createElement('ul');
+    for (const e of errors) {
+      const li = document.createElement('li');
+      li.textContent = e;
+      ul.appendChild(li);
+    }
+    box.appendChild(ul);
+    box.classList.remove('hidden');
+  }
+
+  function renderVerdict(outcome) {
+    const card = document.getElementById('resultCard');
+    const box = document.getElementById('verdict');
+    card.classList.remove('hidden');
+    box.className = 'verdict ' + (outcome.isAvailable ? 'available' : 'unavailable');
+
+    const title = document.createElement('p');
+    title.className = 'title';
+    title.textContent = outcome.isAvailable ? 'Available' : 'Unavailable';
+    box.appendChild(title);
+
+    const code = document.createElement('span');
+    code.className = 'code';
+    code.textContent = 'Reason code: ' + outcome.reasonCode;
+    box.appendChild(code);
+
+    const ul = document.createElement('ul');
+    for (const r of outcome.reasons) {
+      const li = document.createElement('li');
+      li.textContent = r.message;
+      ul.appendChild(li);
+    }
+    if (!outcome.isAvailable) box.appendChild(ul);
+    else {
+      const ok = document.createElement('p');
+      ok.style.fontSize = '.875rem';
+      ok.textContent = 'This slot is free. Existing bookings were not modified.';
+      box.appendChild(ok);
+    }
+  }
+
+  function onCheck() {
+    const raw = {
+      date: document.getElementById('date').value,
+      now: REFERENCE_NOW,
+      start: document.getElementById('start').value,
+      end: document.getElementById('end').value,
+    };
+    const blocked = document.getElementById('blocked').checked;
+
+    const { errors, values } = validateSlotInput(raw); // AC6
+    showErrors(errors);
+    if (errors.length) {
+      document.getElementById('resultCard').classList.add('hidden');
+      return;
+    }
+    const outcome = checkAvailability({
+      startMin: values.startMin,
+      endMin: values.endMin,
+      nowMin: values.nowMin,
+      date: values.date,
+      blocked,
+      bookings: EXISTING_BOOKINGS,
+    });
+    renderVerdict(outcome); // AC5 — display only; EXISTING_BOOKINGS is never written
+  }
+
+  function onRunTests() {
+    const results = runAcceptanceTests();
+    const out = document.getElementById('testOutput');
+    out.textContent = '';
+    out.classList.remove('hidden');
+    for (const r of results) {
+      const line = document.createElement('div');
+      line.className = 'test-line';
+      const label = document.createElement('span');
+      label.textContent = r.id + ' — ' + r.name;
+      const status = document.createElement('span');
+      status.className = r.pass ? 'pass' : 'fail';
+      status.textContent = r.pass ? 'PASS' : 'FAIL (' + r.detail + ')';
+      line.appendChild(label);
+      line.appendChild(status);
+      out.appendChild(line);
+      // Mirrors the on-page result into the console test runner.
+      console.log(r.id + ': ' + (r.pass ? 'PASS' : 'FAIL') + ' — ' + r.name + (r.pass ? '' : ' [' + r.detail + ']'));
+    }
+    const failed = results.filter((r) => !r.pass).length;
+    const summary = document.createElement('p');
+    summary.className = 'note';
+    summary.textContent = failed === 0
+      ? results.length + '/' + results.length + ' tests passed (executed just now).'
+      : failed + ' of ' + results.length + ' tests failed (executed just now).';
+    out.appendChild(summary);
+  }
+
+  document.getElementById('check').addEventListener('click', onCheck);
+  document.getElementById('runTests').addEventListener('click', onRunTests);
+  document.getElementById('date').value = REFERENCE_DAY;
+  renderBookings();
+</script>
+</body>
+</html>

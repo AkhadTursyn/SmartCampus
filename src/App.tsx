@@ -96,6 +96,11 @@ export default function App() {
         <p className="mt-6 text-center text-xs text-slate-400">
           Fictional sample data only — runs entirely in your browser.
         </p>
+        <p className="mt-2 text-center text-xs">
+          <a href="/room301.html" className="text-sky-600 hover:text-sky-800 underline">
+            Open the Room 301 standalone demo (HTML/CSS/JS with T1–T8 runner)
+          </a>
+        </p>
       </div>
     </div>
   );
