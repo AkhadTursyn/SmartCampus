@@ -72,12 +72,46 @@ describe('AC3: duration must not exceed 120 minutes', () => {
   it('rejects 121 minutes with a precise message', () => {
     const res = checkAvailability({ start: 700, end: 821, now: NOW, room: makeRoom([]) });
     expect(res.verdict).toBe('unavailable');
-    expect(res.reasons.some((r) => /cannot exceed 120 minutes \(requested 121/i.test(r))).toBe(true);
+    expect(res.reasons).toContain('Duration must be between 1 and 120 minutes (2 hours maximum).');
   });
 
   it('validateDuration returns empty for exactly 120 and a reason for 121', () => {
     expect(validateDuration(700, 820)).toHaveLength(0);
     expect(validateDuration(700, 821)).toHaveLength(1);
+  });
+
+  it('duration regression: 0, 120 and 121 minutes with correct messages', () => {
+    // 0 minutes (zero-length interval) — rejected by the range rule, not the duration rule.
+    expect(validateRange(700, 700)).toContain('End time must be after start time.');
+    // Exactly 120 minutes — accepted, no reasons.
+    expect(validateDuration(700, 820)).toHaveLength(0);
+    // 121 minutes — rejected with the required specific message.
+    expect(validateDuration(700, 821)).toEqual([
+      'Duration must be between 1 and 120 minutes (2 hours maximum).',
+    ]);
+  });
+
+  it('duration regression: end-to-end checks at 0/120/121 leave bookings unchanged', () => {
+    const bookings: Booking[] = [{ start: 600, end: 660, label: 'Database Workshop' }];
+    const room = makeRoom(bookings);
+    const snapshot = structuredClone(ROOM_CATALOG);
+    const bookingSnapshot = structuredClone(bookings);
+
+    for (const [s, e] of [[700, 700], [700, 820], [700, 821]] as const) {
+      const res = checkAvailability({ start: s, end: e, now: NOW, room });
+      if (e - s === 0) {
+        expect(res.verdict).toBe('unavailable');
+        expect(res.reasons).toContain('End time must be after start time.');
+      }
+      if (e - s === 121) {
+        expect(res.verdict).toBe('unavailable');
+        expect(res.reasons).toContain('Duration must be between 1 and 120 minutes (2 hours maximum).');
+      }
+    }
+
+    expect(ROOM_CATALOG).toEqual(snapshot);
+    expect(room.bookings).toEqual(bookingSnapshot);
+    expect(room.bookings).toBe(bookings);
   });
 });
 

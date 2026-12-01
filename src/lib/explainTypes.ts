@@ -41,7 +41,7 @@ export function toReasonCode(verdict: CheckVerdict, reasons: string[]): ReasonCo
   if (reasons.some((r) => r.startsWith('Overlaps with existing booking'))) return 'OVERLAP';
   if (reasons.some((r) => r.startsWith('This room is currently blocked'))) return 'ROOM_BLOCKED';
   if (reasons.some((r) => r.startsWith('This room fits'))) return 'CAPACITY_EXCEEDED';
-  if (reasons.some((r) => r.startsWith('Duration cannot exceed'))) return 'EXCESS_DURATION';
+  if (reasons.some((r) => r.startsWith('Duration must be between 1 and 120 minutes'))) return 'EXCESS_DURATION';
   if (reasons.some((r) => r.startsWith('Start time must be strictly after'))) return 'PAST_START';
   return 'INVALID_RANGE';
 }

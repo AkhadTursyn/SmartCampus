@@ -24,7 +24,7 @@ describe('toReasonCode', () => {
     expect(toReasonCode('unavailable', ['Overlaps with existing booking "x" (10:00–11:00).'])).toBe('OVERLAP');
     expect(toReasonCode('unavailable', ['This room is currently blocked and cannot be booked.'])).toBe('ROOM_BLOCKED');
     expect(toReasonCode('unavailable', ['This room fits 8 people (requested 9).'])).toBe('CAPACITY_EXCEEDED');
-    expect(toReasonCode('unavailable', ['Duration cannot exceed 120 minutes (requested 180 minutes).'])).toBe('EXCESS_DURATION');
+    expect(toReasonCode('unavailable', ['Duration must be between 1 and 120 minutes (2 hours maximum).'])).toBe('EXCESS_DURATION');
     expect(toReasonCode('unavailable', ['Start time must be strictly after the current time.'])).toBe('PAST_START');
     expect(toReasonCode('unavailable', ['End time must be after start time.'])).toBe('INVALID_RANGE');
   });

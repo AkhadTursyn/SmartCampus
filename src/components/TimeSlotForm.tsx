@@ -56,7 +56,7 @@ export default function TimeSlotForm({
         <div className="text-xs text-slate-500">
           Requested duration: {duration} min
           {duration > MAX_DURATION ? (
-            <span className="ml-2 text-red-600">exceeds the {MAX_DURATION} min limit</span>
+            <span className="ml-2 text-red-600">exceeds the limit (between 1 and 120 minutes, 2 hours maximum)</span>
           ) : null}
         </div>
       )}

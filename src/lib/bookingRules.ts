@@ -53,7 +53,7 @@ export function validateFuture(start: number, now: number): string[] {
 
 export function validateDuration(start: number, end: number): string[] {
   if (isInt(start) && isInt(end) && end - start > MAX_DURATION) {
-    return [`Duration cannot exceed ${MAX_DURATION} minutes (requested ${end - start} minutes).`];
+    return ['Duration must be between 1 and 120 minutes (2 hours maximum).'];
   }
   return [];
 }
